@@ -19,12 +19,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: true,
   images: {
-    formats: ["image/avif", "image/webp"],
-    deviceSizes: [360, 480, 640, 750, 828, 1080],
-    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-    ],
+    unoptimized: true,
   },
   env: {
     NEXT_PUBLIC_API_URL:
