@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
 const cspHeader = `
-  default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://www.googletagmanager.com https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://adservice.google.com https://adservice.google.co.in https://tpc.googlesyndication.com;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  default-src 'self' https: data: blob:;
+  script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:;
+  style-src 'self' 'unsafe-inline' https:;
   img-src 'self' data: blob: https:;
   font-src 'self' data: https://fonts.gstatic.com;
-  connect-src 'self' https://gofact-backend.onrender.com https://*.sanity.io https://*.google-analytics.com https://*.googlesyndication.com https://*.doubleclick.net https://pagead2.googlesyndication.com https://*.google.com https://*.google.co.in https://*.adtrafficquality.google.com https://fundingchoicesmessages.google.com;
-  frame-src 'self' https://*.google.com https://*.googlesyndication.com https://*.doubleclick.net https://googleads.g.doubleclick.net https://fundingchoicesmessages.google.com;
+  connect-src 'self' https: wss:;
+  frame-src 'self' https:;
+  worker-src 'self' blob:;
   object-src 'none';
   base-uri 'self';
   form-action 'self';

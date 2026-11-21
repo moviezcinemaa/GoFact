@@ -5,7 +5,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Script from "next/script";
 import TopLoader from "@/components/TopLoader";
-import AdSenseScript from "@/components/AdSenseScript";
 import MonetagScript from "@/components/MonetagScript";
 
 export const metadata: Metadata = {
@@ -23,9 +22,6 @@ export const metadata: Metadata = {
     ],
     shortcut: "/logo.webp",
     apple: "/logo.png",
-  },
-  other: {
-    "google-adsense-account": "ca-pub-5744613008467521",
   },
   openGraph: {
     siteName: "GoFact",
@@ -55,22 +51,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://gofact-backend.onrender.com" />
         <link rel="preconnect" href="https://cdn.sanity.io" />
-        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(() => {
-              const kill = () => {
-                const b = document.getElementById('netlify-badge') || document.querySelector('[data-netlify-badge]') || document.querySelector('.netlify-badge');
-                if (b) b.remove();
-              };
-              kill();
-              if (typeof MutationObserver !== 'undefined') {
-                new MutationObserver(kill).observe(document.documentElement, { childList: true, subtree: true });
-              }
-            })();`,
-          }}
-        />
       </head>
       <body>
         <Suspense fallback={null}>
@@ -81,9 +62,7 @@ export default function RootLayout({
           <main className="site-main">{children}</main>
           <Footer />
         </div>
-        {/* Google AdSense (conditionally rendered only on non-funnel routes) */}
-        <AdSenseScript />
-        {/* Monetag MultiTag (conditionally rendered only on movie & funnel routes) */}
+        {/* Monetag MultiTag (site-wide) */}
         <MonetagScript />
         {/* Google Analytics */}
         <Script
