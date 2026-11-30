@@ -84,7 +84,8 @@ export async function fetchMovieSlugs(): Promise<string[]> {
       { next: { revalidate: 300 } }
     );
     return (rows || []).map((r) => r.slug).filter((s): s is string => Boolean(s));
-  } catch {
+  } catch (err) {
+    console.error("Failed to fetch movie slugs from Sanity", err);
     return [];
   }
 }
@@ -211,7 +212,7 @@ export function filterMovies(
 ): MovieItem[] {
   const q = opts.query?.trim().toLowerCase() || "";
   const activeGenre = opts.genre?.trim().toLowerCase() || "";
-  const activeYear = opts.year?.trim() || "";
+  const activeYear = opts.year?.trim().toLowerCase() || "";
 
   return movies.filter((m) => {
     if (activeGenre && activeGenre !== "all") {

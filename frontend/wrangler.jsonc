@@ -10,6 +10,11 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "vars": {
+    "NEXT_PUBLIC_SANITY_PROJECT_ID": "6rq4jwl0",
+    "NEXT_PUBLIC_SANITY_DATASET": "production",
+    "NEXT_PUBLIC_API_URL": "https://gofact-backend.onrender.com"
+  },
   "observability": {
     "enabled": true
   }
