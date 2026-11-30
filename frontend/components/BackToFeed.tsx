@@ -6,9 +6,16 @@ import { useRouter } from "next/navigation";
 interface BackToFeedProps {
   fromParam?: string | null;
   category?: string | null;
+  href?: string;
+  label?: string;
 }
 
-export default function BackToFeed({ fromParam, category }: BackToFeedProps) {
+export default function BackToFeed({
+  fromParam,
+  category,
+  href,
+  label = "← Back to feed",
+}: BackToFeedProps) {
   const router = useRouter();
 
   function handleClick(e: React.MouseEvent<HTMLAnchorElement>) {
@@ -18,18 +25,19 @@ export default function BackToFeed({ fromParam, category }: BackToFeedProps) {
     }
   }
 
-  let fallbackHref = "/";
-  if (fromParam) {
-    const decoded = decodeURIComponent(fromParam);
-    fallbackHref = decoded.startsWith("?") ? `/${decoded}` : `/?${decoded}`;
-  } else if (category && category !== "All") {
-    fallbackHref = `/?category=${encodeURIComponent(category)}`;
+  let fallbackHref = href || "/";
+  if (!href) {
+    if (fromParam) {
+      const decoded = decodeURIComponent(fromParam);
+      fallbackHref = decoded.startsWith("?") ? `/${decoded}` : `/?${decoded}`;
+    } else if (category && category !== "All") {
+      fallbackHref = `/?category=${encodeURIComponent(category)}`;
+    }
   }
 
   return (
     <Link href={fallbackHref} onClick={handleClick} className="back-link">
-      ← Back to feed
+      {label}
     </Link>
   );
 }
-

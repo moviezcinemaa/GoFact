@@ -36,10 +36,7 @@ export default function ArticleListItem({
       : summaryPreview;
 
   const urlParam = article.slug || article.id;
-  const linkPath =
-    article.category === "Movies"
-      ? `/movies/${urlParam}`
-      : `/article/${urlParam}`;
+  const linkPath = `/article/${urlParam}`;
 
   const href = fromQuery
     ? `${linkPath}?from=${encodeURIComponent(fromQuery)}`

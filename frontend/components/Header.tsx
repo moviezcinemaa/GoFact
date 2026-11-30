@@ -9,6 +9,11 @@ export default function Header() {
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
 
+  const isMoviesActive =
+    pathname?.startsWith("/movies") ||
+    pathname?.startsWith("/verify") ||
+    pathname?.startsWith("/download-options");
+
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -41,6 +46,13 @@ export default function Header() {
             Feed
           </Link>
           <Link
+            href="/movies"
+            className={isMoviesActive ? "active" : ""}
+            onClick={() => setNavOpen(false)}
+          >
+            Movies
+          </Link>
+          <Link
             href="/about"
             className={pathname === "/about" ? "active" : ""}
             onClick={() => setNavOpen(false)}
@@ -59,4 +71,3 @@ export default function Header() {
     </header>
   );
 }
-

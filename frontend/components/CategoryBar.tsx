@@ -15,7 +15,6 @@ const DEFAULT_CATEGORIES: Category[] = [
   "Finance",
   "Companies",
   "Indian Market",
-  "Movies",
 ];
 
 interface CategoryBarProps {
@@ -61,7 +60,6 @@ export default function CategoryBar({
             DEFAULT_CATEGORIES.includes(c as Category)
           ) as Category[];
           const merged = ["All" as Category, ...valid];
-          if (!merged.includes("Movies")) merged.push("Movies");
           setCategories(merged);
         }
       })

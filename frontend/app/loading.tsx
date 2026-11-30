@@ -35,7 +35,7 @@ export default function FeedLoading() {
           borderBottom: "1px solid var(--border-color, #d0d0d0)",
         }}
       >
-        {["All", "Stocks", "IPO", "Economy", "Global", "Crypto", "Commodities", "Movies"].map(
+        {["All", "Stocks", "IPO", "Economy", "Global", "Crypto", "Commodities"].map(
           (cat, i) => (
             <div
               key={cat}

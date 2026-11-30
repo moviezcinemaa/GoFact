@@ -3,8 +3,14 @@
 import { useEffect, useState, useRef, useCallback, use } from "react";
 import Link from "next/link";
 import { PortableText } from "@portabletext/react";
-import { sanityClient, urlFor } from "@/lib/sanity";
-import type { MovieNews } from "@/types/sanity";
+import { sanityClient } from "@/lib/sanity";
+import type { MovieItem, MovieNews } from "@/types/sanity";
+import {
+  MOVIE_CARD_PROJECTION,
+  normalizeMovie,
+  rankRecommendedMovies,
+} from "@/lib/movies";
+import MovieCard from "@/components/MovieCard";
 
 interface VerifyPageProps {
   params: Promise<{ slug: string }>;
@@ -13,7 +19,7 @@ interface VerifyPageProps {
 export default function VerifyPage({ params }: VerifyPageProps) {
   const { slug } = use(params);
   const [movie, setMovie] = useState<MovieNews | null>(null);
-  const [relatedMovies, setRelatedMovies] = useState<MovieNews[]>([]);
+  const [relatedMovies, setRelatedMovies] = useState<MovieItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [isCounting, setIsCounting] = useState(false);
@@ -24,18 +30,21 @@ export default function VerifyPage({ params }: VerifyPageProps) {
     window.scrollTo(0, 0);
     if (!slug) return;
     const query = `*[_type == "movieNews" && slug.current == $slug][0]{
-      _id, title, slug, youtubeReactions, telegramLink, financialNews
+      _id, title, slug, youtubeReactions, telegramLink, financialNews, genre, genres, category, categories, tags, releaseYear, year
     }`;
-    const relatedQuery = `*[_type == "movieNews" && slug.current != $slug] | order(_createdAt desc)[0...4] {
-      _id, title, slug, poster, "summaryPreview": pt::text(financialNews)
-    }`;
+    const allMoviesQuery = `*[_type == "movieNews"] | order(_createdAt desc) ${MOVIE_CARD_PROJECTION}`;
 
     Promise.all([
-      sanityClient.fetch(query, { slug }),
-      sanityClient.fetch(relatedQuery, { slug }),
-    ]).then(([movieData, relatedData]) => {
+      sanityClient.fetch<MovieNews | null>(query, { slug }),
+      sanityClient.fetch<MovieNews[]>(allMoviesQuery),
+    ]).then(([movieData, allData]) => {
       setMovie(movieData);
-      setRelatedMovies(relatedData || []);
+      if (movieData) {
+        const candidates = (allData || []).map(normalizeMovie);
+        setRelatedMovies(rankRecommendedMovies(candidates, movieData, 4));
+      } else {
+        setRelatedMovies([]);
+      }
       setLoading(false);
     });
   }, [slug]);
@@ -73,8 +82,8 @@ export default function VerifyPage({ params }: VerifyPageProps) {
       <section className="verify-page">
         <h1>Not Found</h1>
         <p>This entry does not exist.</p>
-        <Link href="/?category=Movies" className="back-link">
-          ← Back to feed
+        <Link href="/movies" className="back-link">
+          ← Back to movies
         </Link>
       </section>
     );
@@ -140,52 +149,20 @@ export default function VerifyPage({ params }: VerifyPageProps) {
 
       {relatedMovies.length > 0 && (
         <div className="related-section" style={{ marginTop: "32px" }}>
-          <h2 className="related-heading">More Movies</h2>
+          <h2 className="related-heading">Recommended Movies</h2>
           <div className="news-grid-dynamic">
             {relatedMovies.map((relMovie, idx) => {
               const rowIdx = Math.floor(idx / 3);
               const itemsInThisRow = Math.min(3, relatedMovies.length - rowIdx * 3);
               const span = itemsInThisRow === 1 ? 6 : itemsInThisRow === 2 ? 3 : 2;
 
-              let truncated = relMovie.summaryPreview || "";
-              if (truncated.length > 120) {
-                truncated = truncated.slice(0, 120).trimEnd() + "...";
-              }
-
               return (
                 <div
-                  key={relMovie._id}
+                  key={relMovie.id}
                   className="news-grid-item-dynamic"
                   style={{ "--dynamic-span": span } as React.CSSProperties}
                 >
-                  <Link
-                    href={`/movies/${relMovie.slug.current}`}
-                    className="news-card"
-                    style={{ textDecoration: "none" }}
-                  >
-                    {relMovie.poster ? (
-                      <div className="news-card-image">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={urlFor(relMovie.poster).width(800).url()}
-                          alt={relMovie.title}
-                          loading="lazy"
-                        />
-                      </div>
-                    ) : (
-                      <div className="movie-poster-placeholder">
-                        {relMovie.title[0]}
-                      </div>
-                    )}
-                    <div className="news-card-body">
-                      <h2 className="news-card-headline" style={{ margin: 0 }}>
-                        {relMovie.title}
-                      </h2>
-                      {truncated && (
-                        <p className="news-card-preview">{truncated}</p>
-                      )}
-                    </div>
-                  </Link>
+                  <MovieCard movie={relMovie} />
                 </div>
               );
             })}
@@ -218,4 +195,3 @@ export default function VerifyPage({ params }: VerifyPageProps) {
     </section>
   );
 }
-

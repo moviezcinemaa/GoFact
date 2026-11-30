@@ -26,7 +26,7 @@ export async function fetchArticles(
     page: page.toString(),
     limit: limit.toString(),
   });
-  if (category && category !== "All" && category !== "Movies") {
+  if (category && category !== "All") {
     params.set("category", category);
   }
 

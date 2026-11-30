@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import type { Article, Category, FeedItem } from "@/types";
 import {
   feedItemToArticle,
@@ -11,7 +12,6 @@ import ArticleListItem from "@/components/ArticleListItem";
 import CategoryBar from "@/components/CategoryBar";
 import SearchBar from "@/components/SearchBar";
 import PaginationControls from "@/components/PaginationControls";
-import { sanityClient, urlFor } from "@/lib/sanity";
 import { fetchArticles } from "@/lib/api";
 
 // Revalidate feed every 5 minutes to keep page offsets synchronized with the database
@@ -28,45 +28,6 @@ const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "https://gofact-backend.onrender.com";
 
 const PER_PAGE = 18;
-
-// ─── Shared helpers ─────────────────────────────────────────
-
-async function fetchSanityMovies(): Promise<any[]> {
-  try {
-    const moviesQuery = `*[_type == "movieNews"] | order(_createdAt desc) {
-      _id, title, slug, poster, "summaryPreview": pt::text(financialNews), _createdAt
-    }`;
-    const moviesData = await sanityClient.fetch(
-      moviesQuery,
-      {},
-      { next: { revalidate: 86400 } }
-    );
-    return moviesData || [];
-  } catch {
-    return [];
-  }
-}
-
-/** Normalize a raw Sanity movie document into a FeedItem. */
-function normalizeSanityMovie(m: any): FeedItem {
-  return {
-    id: m.slug?.current || m._id,
-    title: m.title,
-    slug: m.slug?.current || m._id,
-    publishedAt: m._createdAt || new Date().toISOString(),
-    imageUrl: m.poster ? urlFor(m.poster).width(800).url() : null,
-    category: "Movies",
-    type: "movie",
-    aiSummary: m.summaryPreview
-      ? m.summaryPreview.substring(0, 150) + "..."
-      : null,
-    detailedSummary: null,
-    sourceDomain: "GoFact Movies",
-    imageSource: null,
-    tags: ["Movies"],
-    originalUrl: `/movies/${m.slug?.current || m._id}`,
-  };
-}
 
 /** Normalize a FastAPI Article into a FeedItem. */
 function normalizeArticle(a: Article): FeedItem {
@@ -89,14 +50,6 @@ function normalizeArticle(a: Article): FeedItem {
   };
 }
 
-/** Sort FeedItems by publishedAt descending (newest first). */
-function chronoSort(items: FeedItem[]): FeedItem[] {
-  return items.sort(
-    (a, b) =>
-      new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-  );
-}
-
 async function fetchActiveCategories(): Promise<Category[]> {
   try {
     const res = await fetch(`${API_BASE}/api/categories`, {
@@ -108,7 +61,6 @@ async function fetchActiveCategories(): Promise<Category[]> {
     const valid = data.filter((c) =>
       MAJOR_CATEGORIES.includes(c as Category)
     ) as Category[];
-    if (!valid.includes("Movies")) valid.push("Movies");
     return ["All", ...valid];
   } catch {
     return ["All", ...MAJOR_CATEGORIES];
@@ -123,72 +75,31 @@ interface HomeProps {
 
 export default async function HomePage({ searchParams }: HomeProps) {
   const params = await searchParams;
-  const page = Math.max(1, parseInt(params.page || "1", 10));
-  const category = (params.category as Category) || "All";
-  const q = params.q || "";
 
-  // 1. Fetch active categories for the filter bar (only non-empty categories)
-  const dynamicCategories = await fetchActiveCategories();
-
-  let currentPageItems: FeedItem[] = [];
-  let total = 0;
-  let total_pages = 1;
-
-  if (category === "Movies") {
-    // ── Movies-only view: paginate Sanity movies client-side ──
-    const allMovies = await fetchSanityMovies();
-    const normalizedMovies = allMovies.map(normalizeSanityMovie);
-
-    total = normalizedMovies.length;
-    total_pages = Math.max(1, Math.ceil(total / PER_PAGE));
-    const startIndex = (page - 1) * PER_PAGE;
-    currentPageItems = normalizedMovies.slice(startIndex, startIndex + PER_PAGE);
-  } else if (category === "All") {
-    // ── Unified "All" feed: merge articles and movies, chronologically sorted ──
-    const [paginated, rawMovies] = await Promise.all([
-      fetchArticles(page, PER_PAGE),
-      fetchSanityMovies(),
-    ]);
-
-    const normalizedArticles = (paginated.items || []).map(normalizeArticle);
-    const normalizedMovies = rawMovies.map(normalizeSanityMovie);
-
-    // Interleave movies that fall within the current page's time window
-    const oldestArticleTime =
-      normalizedArticles.length > 0
-        ? new Date(
-            normalizedArticles[normalizedArticles.length - 1].publishedAt
-          ).getTime()
-        : 0;
-    const newestArticleTime =
-      normalizedArticles.length > 0
-        ? new Date(normalizedArticles[0].publishedAt).getTime()
-        : Infinity;
-
-    const pageMovies = normalizedMovies.filter((m) => {
-      const mTime = new Date(m.publishedAt).getTime();
-      if (page === 1) {
-        return mTime >= oldestArticleTime;
-      }
-      return mTime <= newestArticleTime && mTime >= oldestArticleTime;
-    });
-
-    // Single unified chronological timeline for the page
-    const unified = chronoSort([...normalizedArticles, ...pageMovies]);
-
-    currentPageItems = unified.slice(0, PER_PAGE);
-    total = paginated.total + normalizedMovies.length;
-    total_pages = Math.max(1, Math.ceil(total / PER_PAGE));
-  } else {
-    // ── Category-filtered view: server-side pagination from FastAPI only ──
-    const paginated = await fetchArticles(page, PER_PAGE, category);
-
-    currentPageItems = (paginated.items || []).map(normalizeArticle);
-    total = paginated.total;
-    total_pages = Math.max(1, paginated.total_pages);
+  // Redirect legacy /?category=Movies links to the standalone /movies catalog
+  if (params.category?.toLowerCase() === "movies") {
+    redirect("/movies");
   }
 
-  // Filter by search query if provided
+  const page = Math.max(1, parseInt(params.page || "1", 10));
+  const rawCategory = params.category;
+  const category: Category =
+    rawCategory && MAJOR_CATEGORIES.includes(rawCategory as Category)
+      ? (rawCategory as Category)
+      : "All";
+  const q = params.q || "";
+
+  // Fetch active financial news categories and news articles strictly from FastAPI
+  const [dynamicCategories, paginated] = await Promise.all([
+    fetchActiveCategories(),
+    fetchArticles(page, PER_PAGE, category),
+  ]);
+
+  let currentPageItems: FeedItem[] = (paginated.items || []).map(normalizeArticle);
+  const total = paginated.total;
+  const total_pages = Math.max(1, paginated.total_pages);
+
+  // Filter by search query if provided (news articles only)
   if (q) {
     const ql = q.toLowerCase();
     currentPageItems = currentPageItems.filter(
@@ -232,7 +143,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {q && (
         <p className="search-result-info">
-          {total} result{total !== 1 ? "s" : ""} for &quot;{q}&quot;
+          {currentPageItems.length} result{currentPageItems.length !== 1 ? "s" : ""} for &quot;{q}&quot;
         </p>
       )}
 
@@ -288,7 +199,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             </div>
           )}
 
-          {total_pages > 1 && (
+          {total_pages > 1 && total > 0 && (
             <Suspense fallback={null}>
               <PaginationControls
                 page={page}

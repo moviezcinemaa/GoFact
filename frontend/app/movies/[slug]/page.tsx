@@ -3,9 +3,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
-import { sanityClient, urlFor } from "@/lib/sanity";
-import type { MovieNews } from "@/types/sanity";
+import { urlFor } from "@/lib/sanity";
+import {
+  fetchMovieBySlug,
+  fetchMovieSlugs,
+  getRecommendedMovies,
+} from "@/lib/movies";
 import BackToFeed from "@/components/BackToFeed";
+import MovieCard from "@/components/MovieCard";
 
 interface MoviePageProps {
   params: Promise<{ slug: string }>;
@@ -16,90 +21,63 @@ export const revalidate = 300; // 5-minute cache alignment
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
-  try {
-    const slugs = await sanityClient.fetch(
-      `*[_type == "movieNews" && defined(slug.current)]{ "slug": slug.current }`,
-      {},
-      { next: { revalidate: 86400 } }
-    );
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return (slugs || []).map((s: any) => ({ slug: s.slug }));
-  } catch {
-    return [];
-  }
+  const slugs = await fetchMovieSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({
   params,
 }: MoviePageProps): Promise<Metadata> {
   const { slug } = await params;
-  try {
-    const movie: MovieNews = await sanityClient.fetch(
-      `*[_type == "movieNews" && slug.current == $slug][0]`,
-      { slug },
-      { next: { revalidate: 86400 } }
-    );
-    if (!movie) return { title: "Movie not found" };
+  const movie = await fetchMovieBySlug(slug);
+  if (!movie) return { title: "Movie not found" };
 
-    const description = (movie.summaryPreview || movie.title).slice(0, 160);
-    const posterUrl = movie.poster ? urlFor(movie.poster).width(800).url() : "";
+  const description = (movie.summaryPreview || movie.title).slice(0, 160);
+  const posterUrl = movie.poster ? urlFor(movie.poster).width(800).url() : "";
 
-    return {
+  return {
+    title: movie.title,
+    description,
+    alternates: { canonical: `https://gofact.in/movies/${slug}` },
+    openGraph: {
       title: movie.title,
       description,
-      alternates: { canonical: `https://gofact.in/movies/${slug}` },
-      openGraph: {
-        title: movie.title,
-        description,
-        url: `https://gofact.in/movies/${slug}`,
-        images: posterUrl ? [{ url: posterUrl, alt: movie.title }] : [],
-      },
-    };
-  } catch {
-    return { title: "Movie | GoFact" };
-  }
+      url: `https://gofact.in/movies/${slug}`,
+      images: posterUrl ? [{ url: posterUrl, alt: movie.title }] : [],
+    },
+  };
 }
 
-export default async function MovieEntryPage({
-  params,
-  searchParams,
-}: MoviePageProps) {
+export default async function MovieEntryPage({ params }: MoviePageProps) {
   const { slug } = await params;
-  const sParams = searchParams ? await searchParams : undefined;
-  const fromParam = sParams?.from || null;
-
-  let movie: MovieNews | null = null;
-  let relatedMovies: MovieNews[] = [];
-
-  try {
-    const query = `*[_type == "movieNews" && slug.current == $slug][0]`;
-    const relatedQuery = `*[_type == "movieNews" && slug.current != $slug] | order(_createdAt desc)[0...4] {
-      _id, title, slug, poster, "summaryPreview": pt::text(financialNews)
-    }`;
-
-    const [movieData, relatedData] = await Promise.all([
-      sanityClient.fetch(query, { slug }, { next: { revalidate: 86400 } }),
-      sanityClient.fetch(relatedQuery, { slug }, { next: { revalidate: 86400 } }),
-    ]);
-
-    movie = movieData;
-    relatedMovies = relatedData || [];
-  } catch (err) {
-    console.error("Failed to load movie from Sanity", err);
-  }
+  const movie = await fetchMovieBySlug(slug);
 
   if (!movie) notFound();
 
+  const recommendedMovies = await getRecommendedMovies(movie, 4);
+
   return (
     <section className="movie-entry">
-      <BackToFeed fromParam={fromParam} category="Movies" />
+      <BackToFeed href="/movies" label="← Back to movies" />
 
-      <h1 className="movie-entry-title" style={{ fontFamily: "Georgia, serif", fontSize: "28px", margin: "16px 0" }}>
+      <h1
+        className="movie-entry-title"
+        style={{ fontFamily: "Georgia, serif", fontSize: "28px", margin: "16px 0" }}
+      >
         {movie.title}
       </h1>
 
       {movie.poster && (
-        <div className="article-hero-image" style={{ position: "relative", width: "100%", aspectRatio: "16 / 9", marginBottom: "24px", overflow: "hidden" }}>
+        <div
+          className="article-hero-image"
+          style={{
+            position: "relative",
+            width: "100%",
+            aspectRatio: "16 / 9",
+            marginBottom: "24px",
+            overflow: "hidden",
+          }}
+        >
           <Image
             src={urlFor(movie.poster).width(800).url()}
             alt={movie.title}
@@ -128,57 +106,22 @@ export default async function MovieEntryPage({
         </Link>
       </div>
 
-      {relatedMovies.length > 0 && (
+      {recommendedMovies.length > 0 && (
         <div className="related-section">
-          <h2 className="related-heading">More Movies</h2>
+          <h2 className="related-heading">Recommended Movies</h2>
           <div className="news-grid-dynamic">
-            {relatedMovies.map((relMovie, idx) => {
+            {recommendedMovies.map((relMovie, idx) => {
               const rowIdx = Math.floor(idx / 3);
-              const itemsInThisRow = Math.min(3, relatedMovies.length - rowIdx * 3);
+              const itemsInThisRow = Math.min(3, recommendedMovies.length - rowIdx * 3);
               const span = itemsInThisRow === 1 ? 6 : itemsInThisRow === 2 ? 3 : 2;
-
-              let truncated = relMovie.summaryPreview || "";
-              if (truncated.length > 120) {
-                truncated = truncated.slice(0, 120).trimEnd() + "...";
-              }
 
               return (
                 <div
-                  key={relMovie._id}
+                  key={relMovie.id}
                   className="news-grid-item-dynamic"
                   style={{ "--dynamic-span": span } as React.CSSProperties}
                 >
-                  <Link
-                    href={`/movies/${relMovie.slug.current}`}
-                    className="news-card"
-                    style={{ textDecoration: "none" }}
-                  >
-                    {relMovie.poster ? (
-                      <div className="news-card-image" style={{ position: "relative", width: "100%", aspectRatio: "16 / 9" }}>
-                        <Image
-                          src={urlFor(relMovie.poster).width(600).url()}
-                          alt={relMovie.title}
-                          fill
-                          sizes="(max-width: 600px) 380px, 340px"
-                          style={{ objectFit: "cover" }}
-                          loading="lazy"
-                          quality={70}
-                        />
-                      </div>
-                    ) : (
-                      <div className="movie-poster-placeholder">
-                        {relMovie.title[0]}
-                      </div>
-                    )}
-                    <div className="news-card-body">
-                      <h2 className="news-card-headline" style={{ margin: 0 }}>
-                        {relMovie.title}
-                      </h2>
-                      {truncated && (
-                        <p className="news-card-preview">{truncated}</p>
-                      )}
-                    </div>
-                  </Link>
+                  <MovieCard movie={relMovie} />
                 </div>
               );
             })}
@@ -188,4 +131,3 @@ export default async function MovieEntryPage({
     </section>
   );
 }
-

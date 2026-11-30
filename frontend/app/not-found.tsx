@@ -87,19 +87,15 @@ export default function NotFound() {
               {cat}
             </Link>
           ))}
-          <Link
-            href="/movies"
-            className="category-chip"
-            style={{ textDecoration: "none" }}
-          >
-            Movies
-          </Link>
         </div>
 
         <h2>Index Navigation</h2>
         <ul>
           <li>
             <Link href="/">Live News Feed</Link> — Real-time market stream
+          </li>
+          <li>
+            <Link href="/movies">Movies Catalog</Link> — Browse and search movies
           </li>
           <li>
             <Link href="/about">About GoFact</Link> — Methodology &amp; 17-model

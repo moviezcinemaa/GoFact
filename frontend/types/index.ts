@@ -52,8 +52,7 @@ export type Category =
   | "Commodities"
   | "Finance"
   | "Companies"
-  | "Indian Market"
-  | "Movies";
+  | "Indian Market";
 
 export const MAJOR_CATEGORIES: Category[] = [
   "Stocks",
@@ -65,7 +64,6 @@ export const MAJOR_CATEGORIES: Category[] = [
   "Finance",
   "Companies",
   "Indian Market",
-  "Movies",
 ];
 
 const MAJOR_CATEGORY_SET = new Set<string>(MAJOR_CATEGORIES);
@@ -101,7 +99,6 @@ export function normalizeCategory(cat: string | null | undefined): Category {
   if (lower.includes("india")) return "Indian Market";
   if (lower.includes("compan") || lower.includes("corp")) return "Companies";
   if (lower.includes("financ") || lower.includes("bank")) return "Finance";
-  if (lower.includes("movie") || lower.includes("cinema") || lower.includes("entertainment")) return "Movies";
   return "Stocks";
 }
 

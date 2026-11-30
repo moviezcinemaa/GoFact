@@ -11,6 +11,24 @@ export interface MovieNews {
   summaryPreview?: string;
   youtubeReactions?: string;
   telegramLink: string;
+  genre?: string | null;
+  genres?: string[] | null;
+  category?: string | null;
+  categories?: string[] | null;
+  tags?: string[] | null;
+  releaseYear?: number | null;
+  year?: number | null;
   _createdAt?: string;
 }
 
+export interface MovieItem {
+  id: string;
+  slug: string;
+  title: string;
+  posterUrl: string | null;
+  summaryPreview: string | null;
+  publishedAt: string;
+  genres: string[];
+  tags: string[];
+  releaseYear: number | null;
+}

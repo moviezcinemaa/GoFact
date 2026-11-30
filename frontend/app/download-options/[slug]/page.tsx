@@ -48,8 +48,8 @@ export default function DownloadOptionsPage({ params }: DownloadOptionsProps) {
       <section className="download-page">
         <h1>Not Found</h1>
         <p>This entry does not exist.</p>
-        <Link href="/?category=Movies" className="back-link">
-          ← Back to feed
+        <Link href="/movies" className="back-link">
+          ← Back to movies
         </Link>
       </section>
     );
