@@ -32,45 +32,92 @@ function dedupeStrings(values: Array<string | null | undefined>): string[] {
   return result;
 }
 
+function safeTimestamp(value: string | null | undefined): number {
+  if (!value) return 0;
+  const ts = new Date(value).getTime();
+  return Number.isFinite(ts) ? ts : 0;
+}
+
 /** Normalize a raw Sanity movieNews document into an isolated MovieItem. */
 export function normalizeMovie(raw: MovieNews): MovieItem {
-  const slug = raw.slug?.current || raw._id;
+  const id = typeof raw?._id === "string" && raw._id ? raw._id : "";
+  const slug =
+    typeof raw?.slug?.current === "string" && raw.slug.current
+      ? raw.slug.current
+      : id || "movie";
+  const title =
+    typeof raw?.title === "string" && raw.title.trim()
+      ? raw.title.trim()
+      : "Untitled Movie";
+
   const genres = dedupeStrings([
-    raw.genre,
-    raw.category,
-    ...(Array.isArray(raw.genres) ? raw.genres : []),
-    ...(Array.isArray(raw.categories) ? raw.categories : []),
+    raw?.genre,
+    raw?.category,
+    ...(Array.isArray(raw?.genres) ? raw.genres : []),
+    ...(Array.isArray(raw?.categories) ? raw.categories : []),
   ]);
-  const tags = dedupeStrings(Array.isArray(raw.tags) ? raw.tags : []);
-  const yearVal = raw.releaseYear ?? raw.year ?? null;
+  const tags = dedupeStrings(Array.isArray(raw?.tags) ? raw.tags : []);
+  const yearVal = raw?.releaseYear ?? raw?.year ?? null;
   const releaseYear =
     typeof yearVal === "number" && Number.isFinite(yearVal) ? yearVal : null;
 
+  let posterUrl: string | null = null;
+  if (raw?.poster) {
+    try {
+      posterUrl = urlFor(raw.poster).width(800).url() || null;
+    } catch (err) {
+      console.error("[normalizeMovie] Failed to build poster URL", err);
+      posterUrl = null;
+    }
+  }
+
   return {
-    id: raw._id || slug,
+    id: id || slug,
     slug,
-    title: raw.title,
-    posterUrl: raw.poster ? urlFor(raw.poster).width(800).url() : null,
-    summaryPreview: raw.summaryPreview ? raw.summaryPreview.trim() : null,
-    publishedAt: raw._createdAt || new Date().toISOString(),
+    title,
+    posterUrl,
+    summaryPreview:
+      typeof raw?.summaryPreview === "string" && raw.summaryPreview.trim()
+        ? raw.summaryPreview.trim()
+        : null,
+    publishedAt:
+      typeof raw?._createdAt === "string" && raw._createdAt
+        ? raw._createdAt
+        : new Date(0).toISOString(),
     genres,
     tags,
     releaseYear,
   };
 }
 
-/** Fetch all movies from Sanity (server/ISR cached for 5 minutes). */
-export async function fetchAllMovies(): Promise<MovieItem[]> {
+/**
+ * Fetch all published movies from Sanity, sorted newest-first.
+ * Pass `{ fresh: true }` to bypass Sanity CDN & Next fetch cache (used on `/`).
+ */
+export async function fetchAllMovies(options?: {
+  fresh?: boolean;
+}): Promise<MovieItem[]> {
   try {
     const query = `*[_type == "movieNews"] | order(_createdAt desc) ${MOVIE_CARD_PROJECTION}`;
-    const raw = await sanityClient.fetch<MovieNews[]>(
-      query,
-      {},
-      { next: { revalidate: 300 } }
-    );
-    return (raw || []).map(normalizeMovie);
+    const client = options?.fresh
+      ? sanityClient.withConfig({ useCdn: false })
+      : sanityClient;
+    const fetchOpts = options?.fresh
+      ? ({ cache: "no-store" } as const)
+      : ({ next: { revalidate: 60 } } as const);
+
+    const raw = await client.fetch<MovieNews[]>(query, {}, fetchOpts);
+    if (!Array.isArray(raw)) {
+      console.error("[fetchAllMovies] Unexpected non-array response from Sanity");
+      return [];
+    }
+
+    return raw
+      .filter((item): item is MovieNews => Boolean(item) && typeof item === "object")
+      .map(normalizeMovie)
+      .sort((a, b) => safeTimestamp(b.publishedAt) - safeTimestamp(a.publishedAt));
   } catch (err) {
-    console.error("Failed to fetch movies from Sanity", err);
+    console.error("[fetchAllMovies] Failed to fetch movies from Sanity", err);
     return [];
   }
 }

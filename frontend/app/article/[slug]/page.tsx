@@ -14,21 +14,9 @@ const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "https://gofact-backend.onrender.com";
 
 export async function generateStaticParams() {
-  try {
-    const res = await fetch(`${API_BASE}/api/articles?page=1&per_page=50`, {
-      next: { revalidate: 86400 },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return (data.items || data.articles || [])
-      .filter((a: Article) => Boolean(a.slug || a.id))
-      .map((a: Article) => ({
-        slug: a.slug || a.id,
-      }));
-  } catch {
-    return [];
-  }
+  // Render articles on demand at runtime (dynamicParams = true) so transient
+  // Render backend 5xx/cold-starts cannot break builds.
+  return [];
 }
 
 /**
