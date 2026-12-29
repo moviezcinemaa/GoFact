@@ -74,7 +74,7 @@ export default async function MovieEntryPage({ params }: MoviePageProps) {
             position: "relative",
             width: "100%",
             aspectRatio: "16 / 9",
-            marginBottom: "24px",
+            marginBottom: "16px",
             overflow: "hidden",
           }}
         >
@@ -90,13 +90,7 @@ export default async function MovieEntryPage({ params }: MoviePageProps) {
         </div>
       )}
 
-      {movie.financialNews && (
-        <div className="article-body" style={{ margin: "24px 0" }}>
-          <PortableText value={movie.financialNews} />
-        </div>
-      )}
-
-      <div className="movie-entry-cta" style={{ margin: "32px 0", textAlign: "center" }}>
+      <div className="movie-entry-cta">
         <Link
           href={`/verify/${movie.slug.current}`}
           className="verify-btn verify-btn-active"
@@ -105,6 +99,12 @@ export default async function MovieEntryPage({ params }: MoviePageProps) {
           Click Here for Movie
         </Link>
       </div>
+
+      {movie.financialNews && (
+        <div className="article-body" style={{ margin: "24px 0" }}>
+          <PortableText value={movie.financialNews} />
+        </div>
+      )}
 
       {recommendedMovies.length > 0 && (
         <div className="related-section">

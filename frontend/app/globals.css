@@ -1227,9 +1227,8 @@ a:hover {
 }
 
 .movie-entry-cta {
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border-color);
+  margin: 0 0 24px;
+  text-align: center;
 }
 
 .movie-cta-link {
@@ -1315,12 +1314,12 @@ a:hover {
 }
 
 .verify-timer-section {
-  margin: 16px 0;
-  min-height: 110px;
+  margin: 20px 0 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  text-align: center;
 }
 
 .verify-btn {
@@ -1369,76 +1368,22 @@ a:hover {
 }
 
 .verify-countdown {
-  padding: 12px 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-primary);
+  margin: 0;
+  padding: 8px 0;
 }
 
-.numero_counting_wrapper {
-	margin: 0 auto;
-	width: 80px;
-	height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.numero_shape {
-	position: relative;
-	background-color: var(--text-primary);
-	margin: 0 auto;
-	width: 40%;
-	height: 60%;
-	border-radius: 20px;
-}
-
-.numero_shape:before,
-.numero_shape:after {
-	content: " ";
-	position: absolute;
-	background-color: var(--bg-primary);
-	animation-duration: 10s;
-	animation-timing-function: ease-in-out;
-	animation-iteration-count: infinite;
-	animation-fill-mode: forwards;
-}
-
-.numero_shape:before {
-	top: 16.6666667%;
-	left: 25%;
-	width: 50%;
-	height: 33.3333334%;
-	animation-name: contagem1;
-}
-
-.numero_shape:after {
-	top: 58.3333333%;
-	left: 25%;
-	width: 50%;
-	height: 33.3333334%;
-	animation-name: contagem2;
-}
-
-@keyframes contagem1 {
-	0%, 8% {top: 16.6666667%; left: 25%; width: 50%; height: 33.3333334%;}
-	10%, 28% {top: 16.6666667%; left: 25%; width: 50%; height: 25%;}
-	30%, 38% {top: 16.6666667%; left: 0%; width: 75%; height: 33.3333334%;}
-	40%, 48% {top: 0%; left: 25%; width: 75%; height: 41.6666667%;}
-	50%, 58% {top: 16.6666667%; left: 25%; width: 75%; height: 25%;}
-	60%, 68% {top: 0%; left: 25%; width: 50%; height: 41.6666667%;}
-	70%, 88% {top: 16.6666667%; left: 0%; width: 75%; height: 25%;}
-	90%, 100% {top: 0%; left: 0%; width: 75%; height: 50%;}
-}
-
-@keyframes contagem2 {
-	0%, 8% {top: 50%; left: 25%; width: 50%; height: 33.3333334%;}
-	10%, 18% {top: 58.3333333%; left: 0%; width: 75%; height: 41.6666667%;}
-	20%, 28% {top: 58.3333333%; left: 25%; width: 50%; height: 25%;}
-	30%, 38% {top: 50%; left: 0%; width: 75%; height: 50%;}
-	40%, 48% {top: 58.3333333%; left: 25%; width: 50%; height: 25%;}
-	50%, 58% {top: 58.3333333%; left: 0%; width: 75%; height: 25%;}
-	60%, 68% {top: 58.3333333%; left: 0%; width: 75%; height: 41.6666667%;}
-	70%, 78% {top: 58.3333333%; left: 0%; width: 75%; height: 25%;}
-	80%, 88% {top: 58.3333333%; left: 25%; width: 75%; height: 25%;}
-	90%, 100% {top: 50%; left: 0%; width: 75%; height: 50%;}
+.verify-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
 .verify-spacer {
@@ -1858,10 +1803,6 @@ button.btn-loading,
 
   .movie-entry-title {
     font-size: 1.375rem;
-  }
-
-  .verify-countdown-number {
-    font-size: 2.5rem;
   }
 
   .not-found-body {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useCallback, use } from "react";
+import { useEffect, useState, useRef, use } from "react";
 import Link from "next/link";
 import { PortableText } from "@portabletext/react";
 import { sanityClient } from "@/lib/sanity";
@@ -16,19 +16,26 @@ interface VerifyPageProps {
   params: Promise<{ slug: string }>;
 }
 
+const COUNTDOWN_SECONDS = 5;
+
 export default function VerifyPage({ params }: VerifyPageProps) {
   const { slug } = use(params);
   const [movie, setMovie] = useState<MovieNews | null>(null);
   const [relatedMovies, setRelatedMovies] = useState<MovieItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [isCounting, setIsCounting] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(COUNTDOWN_SECONDS);
   const [timerDone, setTimerDone] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const redirectedRef = useRef(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
     if (!slug) return;
+    redirectedRef.current = false;
+    setSecondsLeft(COUNTDOWN_SECONDS);
+    setTimerDone(false);
+    setLoading(true);
+
     const query = `*[_type == "movieNews" && slug.current == $slug][0]{
       _id, title, slug, youtubeReactions, telegramLink, financialNews, genre, genres, category, categories, tags, releaseYear, year
     }`;
@@ -49,23 +56,28 @@ export default function VerifyPage({ params }: VerifyPageProps) {
     });
   }, [slug]);
 
-  const startTimer = useCallback(() => {
-    setIsCounting(true);
-    timeoutRef.current = setTimeout(() => {
-      setIsCounting(false);
-      setTimerDone(true);
-    }, 10000);
-  }, []);
+  useEffect(() => {
+    if (loading || !movie?.telegramLink || secondsLeft <= 0) return;
+
+    const timerId = setTimeout(() => {
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+
+    return () => {
+      clearTimeout(timerId);
+    };
+  }, [loading, movie?.telegramLink, secondsLeft]);
 
   useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+    const telegramLink = movie?.telegramLink;
+    if (loading || !telegramLink || secondsLeft > 0) return;
 
-  const handleSwipeDown = () => {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  };
+    setTimerDone(true);
+    if (!redirectedRef.current) {
+      redirectedRef.current = true;
+      window.location.href = telegramLink;
+    }
+  }, [loading, movie?.telegramLink, secondsLeft]);
 
   if (loading) {
     return (
@@ -95,25 +107,28 @@ export default function VerifyPage({ params }: VerifyPageProps) {
         {movie.title}
       </h1>
 
-      <div className="verify-timer-section" style={{ margin: "24px 0", textAlign: "center" }}>
-        {!isCounting && !timerDone && (
-          <button type="button" className="verify-btn" onClick={startTimer}>
-            Start Verification
+      <div className="verify-timer-section">
+        {!movie.telegramLink ? (
+          <button type="button" className="verify-btn verify-btn-disabled" disabled>
+            Link Unavailable
           </button>
-        )}
-
-        {isCounting && (
-          <div className="verify-countdown">
-            <div className="numero_counting_wrapper">
-              <div className="numero_shape"></div>
-            </div>
+        ) : timerDone ? (
+          <div className="verify-fallback">
+            <p className="verify-countdown">
+              If you were not redirected automatically, use the link below:
+            </p>
+            <a
+              href={movie.telegramLink}
+              rel="noopener noreferrer"
+              className="verify-btn verify-btn-active"
+            >
+              Click Here for Movie
+            </a>
           </div>
-        )}
-
-        {timerDone && (
-          <button type="button" className="verify-btn" onClick={handleSwipeDown}>
-            Swipe Down
-          </button>
+        ) : (
+          <p className="verify-countdown" role="status" aria-live="polite">
+            Please wait {secondsLeft} {secondsLeft === 1 ? "second" : "seconds"}...
+          </p>
         )}
       </div>
 
@@ -173,35 +188,28 @@ export default function VerifyPage({ params }: VerifyPageProps) {
       <div style={{ height: "32px" }} />
 
       <div className="verify-footer-action">
-        {timerDone ? (
-          movie.telegramLink ? (
-            <a
-              href={movie.telegramLink}
-              rel="noopener noreferrer"
-              className="verify-btn verify-btn-active"
-              style={{ width: "100%", display: "block" }}
-            >
-              Click Here for Movie
-            </a>
-          ) : (
-            <button
-              type="button"
-              className="verify-btn verify-btn-disabled"
-              disabled
-              style={{ width: "100%" }}
-            >
-              Link Unavailable
-            </button>
-          )
-        ) : (
+        {!movie.telegramLink ? (
           <button
             type="button"
             className="verify-btn verify-btn-disabled"
             disabled
             style={{ width: "100%" }}
           >
-            Wait to Join...
+            Link Unavailable
           </button>
+        ) : timerDone ? (
+          <a
+            href={movie.telegramLink}
+            rel="noopener noreferrer"
+            className="verify-btn verify-btn-active"
+            style={{ width: "100%", display: "block" }}
+          >
+            Click Here for Movie
+          </a>
+        ) : (
+          <p className="verify-countdown">
+            Redirecting in {secondsLeft}s...
+          </p>
         )}
       </div>
     </section>
