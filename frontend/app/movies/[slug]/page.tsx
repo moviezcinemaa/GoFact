@@ -102,7 +102,7 @@ export default async function MovieEntryPage({ params }: MoviePageProps) {
           className="verify-btn verify-btn-active"
           style={{ display: "inline-block", padding: "14px 28px" }}
         >
-          Join Telegram Community
+          Click Here for Movie
         </Link>
       </div>
 

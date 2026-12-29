@@ -174,13 +174,25 @@ export default function VerifyPage({ params }: VerifyPageProps) {
 
       <div className="verify-footer-action">
         {timerDone ? (
-          <Link
-            href={`/download-options/${movie.slug.current}`}
-            className="verify-btn verify-btn-active"
-            style={{ width: "100%", display: "block" }}
-          >
-            Join Telegram
-          </Link>
+          movie.telegramLink ? (
+            <a
+              href={movie.telegramLink}
+              rel="noopener noreferrer"
+              className="verify-btn verify-btn-active"
+              style={{ width: "100%", display: "block" }}
+            >
+              Click Here for Movie
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="verify-btn verify-btn-disabled"
+              disabled
+              style={{ width: "100%" }}
+            >
+              Link Unavailable
+            </button>
+          )
         ) : (
           <button
             type="button"

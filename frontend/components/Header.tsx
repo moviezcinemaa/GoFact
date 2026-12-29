@@ -11,8 +11,7 @@ export default function Header() {
 
   const isMoviesActive =
     pathname?.startsWith("/movies") ||
-    pathname?.startsWith("/verify") ||
-    pathname?.startsWith("/download-options");
+    pathname?.startsWith("/verify");
 
   return (
     <header className="site-header">
