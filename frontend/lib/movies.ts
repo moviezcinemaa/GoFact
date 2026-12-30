@@ -91,22 +91,17 @@ export function normalizeMovie(raw: MovieNews): MovieItem {
 }
 
 /**
- * Fetch all published movies from Sanity, sorted newest-first.
- * Pass `{ fresh: true }` to bypass Sanity CDN & Next fetch cache (used on `/`).
+ * Fetch all published movies from Sanity edge CDN, sorted newest-first.
+ * Cached via ISR (60s) and safe-wrapped so transient errors never trigger 500s.
  */
-export async function fetchAllMovies(options?: {
-  fresh?: boolean;
-}): Promise<MovieItem[]> {
+export async function fetchAllMovies(): Promise<MovieItem[]> {
   try {
     const query = `*[_type == "movieNews"] | order(_createdAt desc) ${MOVIE_CARD_PROJECTION}`;
-    const client = options?.fresh
-      ? sanityClient.withConfig({ useCdn: false })
-      : sanityClient;
-    const fetchOpts = options?.fresh
-      ? ({ cache: "no-store" } as const)
-      : ({ next: { revalidate: 60 } } as const);
-
-    const raw = await client.fetch<MovieNews[]>(query, {}, fetchOpts);
+    const raw = await sanityClient.fetch<MovieNews[]>(
+      query,
+      {},
+      { next: { revalidate: 60 } }
+    );
     if (!Array.isArray(raw)) {
       console.error("[fetchAllMovies] Unexpected non-array response from Sanity");
       return [];
@@ -118,6 +113,33 @@ export async function fetchAllMovies(options?: {
       .sort((a, b) => safeTimestamp(b.publishedAt) - safeTimestamp(a.publishedAt));
   } catch (err) {
     console.error("[fetchAllMovies] Failed to fetch movies from Sanity", err);
+    return [];
+  }
+}
+
+/** Fetch all movie slugs (with updated/created date) for static generation and sitemap. */
+export async function fetchMovieSitemapEntries(): Promise<
+  Array<{ slug: string; updatedAt: string }>
+> {
+  try {
+    const rows = await sanityClient.fetch<
+      Array<{ slug?: string; _updatedAt?: string; _createdAt?: string }>
+    >(
+      `*[_type == "movieNews" && defined(slug.current)] | order(_createdAt desc) { "slug": slug.current, _updatedAt, _createdAt }`,
+      {},
+      { next: { revalidate: 3600 } }
+    );
+    if (!Array.isArray(rows)) return [];
+    return rows
+      .filter((r): r is { slug: string; _updatedAt?: string; _createdAt?: string } =>
+        Boolean(r?.slug)
+      )
+      .map((r) => ({
+        slug: r.slug,
+        updatedAt: r._updatedAt || r._createdAt || new Date().toISOString(),
+      }));
+  } catch (err) {
+    console.error("Failed to fetch movie sitemap entries from Sanity", err);
     return [];
   }
 }

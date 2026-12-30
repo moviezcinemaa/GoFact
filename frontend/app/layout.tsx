@@ -10,11 +10,11 @@ import MonetagScript from "@/components/MonetagScript";
 export const metadata: Metadata = {
   metadataBase: new URL("https://gofact.in"),
   title: {
-    default: "GoFact — AI-Summarized Stock Market News",
+    default: "GoFact — Movies Catalog & Latest Releases",
     template: "%s | GoFact",
   },
   description:
-    "Real-time AI-summarized stock market news. IPO, Nifty, Sensex, crypto, commodities — curated daily.",
+    "Browse and search the GoFact movies catalog. Discover the latest releases, details, and community links.",
   icons: {
     icon: [
       { url: "/logo.webp", type: "image/webp" },
@@ -49,7 +49,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://gofact-backend.onrender.com" />
         <link rel="preconnect" href="https://cdn.sanity.io" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
       </head>

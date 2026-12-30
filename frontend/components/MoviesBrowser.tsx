@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import type { MovieItem } from "@/types/sanity";
 import { extractMovieFacets, filterMovies } from "@/lib/movies";
 import MovieCard from "@/components/MovieCard";
@@ -14,9 +15,17 @@ export default function MoviesBrowser({
   movies,
   initialQuery = "",
 }: MoviesBrowserProps) {
-  const [query, setQuery] = useState(initialQuery);
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams?.get("q") || "";
+  const [query, setQuery] = useState(initialQuery || urlQuery);
   const [selectedGenre, setSelectedGenre] = useState<string>("All");
   const [selectedYear, setSelectedYear] = useState<string>("All");
+
+  useEffect(() => {
+    if (urlQuery) {
+      setQuery(urlQuery);
+    }
+  }, [urlQuery]);
 
   const { genres, years } = useMemo(() => extractMovieFacets(movies), [movies]);
 
