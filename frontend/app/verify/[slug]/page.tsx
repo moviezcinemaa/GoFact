@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useRef, use } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { PortableText } from "@portabletext/react";
-import { sanityClient } from "@/lib/sanity";
+import { sanityClient, urlFor } from "@/lib/sanity";
 import type { MovieItem, MovieNews } from "@/types/sanity";
 import {
   MOVIE_CARD_PROJECTION,
@@ -37,7 +38,7 @@ export default function VerifyPage({ params }: VerifyPageProps) {
     setLoading(true);
 
     const query = `*[_type == "movieNews" && slug.current == $slug][0]{
-      _id, title, slug, youtubeReactions, telegramLink, financialNews, genre, genres, category, categories, tags, releaseYear, year
+      _id, title, slug, poster, youtubeReactions, telegramLink, financialNews, genre, genres, category, categories, tags, releaseYear, year
     }`;
     const allMoviesQuery = `*[_type == "movieNews"] | order(_createdAt desc) ${MOVIE_CARD_PROJECTION}`;
 
@@ -132,18 +133,28 @@ export default function VerifyPage({ params }: VerifyPageProps) {
         )}
       </div>
 
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/yt-reactions-placeholder.webp"
-        alt="Reactions placeholder"
-        style={{
-          width: "100%",
-          aspectRatio: "16/9",
-          objectFit: "cover",
-          marginBottom: "24px",
-          border: "1px solid var(--border-color)",
-        }}
-      />
+      {movie.poster && (
+        <div
+          className="article-hero-image"
+          style={{
+            position: "relative",
+            width: "100%",
+            aspectRatio: "16 / 9",
+            marginBottom: "24px",
+            overflow: "hidden",
+          }}
+        >
+          <Image
+            src={urlFor(movie.poster).width(800).url()}
+            alt={movie.title}
+            fill
+            priority
+            quality={75}
+            sizes="(max-width: 768px) 100vw, 800px"
+            style={{ objectFit: "cover" }}
+          />
+        </div>
+      )}
 
       {movie.financialNews && (
         <div className="movie-entry-body" style={{ marginTop: "24px", marginBottom: "24px" }}>
